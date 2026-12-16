@@ -1,0 +1,1213 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SmartAQI / Aero-Pod — Live Micro-Environment Simulation</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            bgBase: '#0d1117',
+            cardSurface: '#161b22',
+            borderSubtle: '#30363d',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      background-color: #0d1117;
+      color: #e6edf3;
+      font-family: 'Inter', sans-serif;
+    }
+
+    /* Custom Range Sliders */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: #21262d;
+      height: 6px;
+      border-radius: 9999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #14b8a6;
+      cursor: pointer;
+      border: 2px solid #0d1117;
+      box-shadow: 0 0 8px rgba(20, 184, 166, 0.6);
+      transition: transform 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+
+    /* Aero-Pod LED Ring Animations */
+    @keyframes ledPulseRed {
+      0%, 100% {
+        box-shadow: 0 0 12px 3px rgba(239, 68, 68, 0.85), inset 0 0 8px rgba(239, 68, 68, 0.8);
+        border-color: #ef4444;
+      }
+      50% {
+        box-shadow: 0 0 26px 8px rgba(239, 68, 68, 1), inset 0 0 14px rgba(239, 68, 68, 1);
+        border-color: #fca5a5;
+      }
+    }
+    .led-safe {
+      border-color: #22c55e;
+      box-shadow: 0 0 14px 2px rgba(34, 197, 94, 0.7), inset 0 0 8px rgba(34, 197, 94, 0.6);
+    }
+    .led-moderate {
+      border-color: #f59e0b;
+      box-shadow: 0 0 16px 3px rgba(245, 158, 11, 0.75), inset 0 0 8px rgba(245, 158, 11, 0.6);
+    }
+    .led-critical {
+      animation: ledPulseRed 0.9s infinite ease-in-out;
+    }
+
+    /* Smartwatch Haptic Shake Animation */
+    @keyframes watchShake {
+      0%, 100% { transform: translate(0, 0) rotate(0deg); }
+      15% { transform: translate(-3px, -1px) rotate(-1.5deg); }
+      30% { transform: translate(3px, 1px) rotate(1.5deg); }
+      45% { transform: translate(-3px, 1px) rotate(-1deg); }
+      60% { transform: translate(3px, -1px) rotate(1deg); }
+      75% { transform: translate(-2px, 0px) rotate(-0.5deg); }
+    }
+    .watch-haptic-alert {
+      animation: watchShake 0.45s ease-in-out infinite;
+      box-shadow: 0 0 24px rgba(239, 68, 68, 0.45);
+    }
+
+    /* Subtle Terminal Scrollbar */
+    .terminal-log::-webkit-scrollbar {
+      width: 5px;
+    }
+    .terminal-log::-webkit-scrollbar-track {
+      background: #0d1117;
+    }
+    .terminal-log::-webkit-scrollbar-thumb {
+      background: #30363d;
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-teal-500/30 selection:text-teal-200">
+
+  <!-- Main Dashboard Container -->
+  <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-5 space-y-5">
+
+    <!-- ==================== HEADER & CITY API CONTROLS ==================== -->
+    <header class="bg-cardSurface border border-borderSubtle rounded-2xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 shadow-lg">
+      <div class="flex items-start sm:items-center gap-3.5">
+        <div class="w-11 h-11 rounded-xl bg-teal-500/15 border border-teal-500/40 flex items-center justify-center shrink-0">
+          <i class="fa-solid fa-wind text-teal-400 text-xl"></i>
+        </div>
+        <div>
+          <div class="flex flex-wrap items-center gap-2.5">
+            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white">
+              SmartAQI / Aero-Pod <span class="text-teal-400 font-semibold">— Live Micro-Environment Simulation</span>
+            </h1>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-400 mt-0.5">
+            Comparing Broad City-Wide AQI Apps vs. Wrist/Clip-On Personal Sensor Telemetry
+          </p>
+        </div>
+      </div>
+
+      <!-- City Selector & API Status -->
+      <div class="flex flex-wrap items-center gap-2.5">
+        <div class="relative">
+          <label for="citySelect" class="sr-only">Select City</label>
+          <select id="citySelect" class="bg-[#0d1117] border border-borderSubtle text-slate-200 text-sm font-medium rounded-xl px-3.5 py-2 pr-8 focus:outline-none focus:border-teal-500 cursor-pointer">
+            <option value="mangaluru" selected>Mangaluru (12.91°N, 74.86°E)</option>
+            <option value="bengaluru">Bengaluru (12.97°N, 77.59°E)</option>
+            <option value="mumbai">Mumbai (19.08°N, 72.88°E)</option>
+            <option value="delhi">Delhi (28.61°N, 77.21°E)</option>
+          </select>
+        </div>
+
+        <button id="refreshApiBtn" class="bg-[#21262d] hover:bg-[#30363d] text-slate-200 border border-borderSubtle text-sm font-medium px-3.5 py-2 rounded-xl flex items-center gap-2 transition active:scale-95">
+          <i id="refreshIcon" class="fa-solid fa-rotate text-teal-400 text-xs"></i>
+          <span>Refresh Live API</span>
+        </button>
+
+        <div id="apiStatusPill" class="px-3 py-1.5 rounded-full text-xs font-semibold border flex items-center gap-1.5 bg-teal-500/10 text-teal-300 border-teal-500/30">
+          <span id="apiStatusDot" class="w-2 h-2 rounded-full bg-teal-400 animate-pulse"></span>
+          <span id="apiStatusText">Connecting API...</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- ==================== 1-CLICK COMMUTE SCENARIO PRESETS ==================== -->
+    <section aria-label="Commute Scenario Presets" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+      <button data-scenario="campus" class="scenario-btn group text-left bg-cardSurface hover:bg-[#1c232d] border border-borderSubtle rounded-xl p-3.5 transition-all duration-150 flex items-center gap-3.5">
+        <div class="w-10 h-10 rounded-lg bg-green-500/15 border border-green-500/30 text-green-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition">
+          <i class="fa-solid fa-tree"></i>
+        </div>
+        <div class="min-w-0">
+          <div class="text-sm font-bold text-white truncate">1. Clean Campus Walk</div>
+          <div class="text-xs text-slate-400 font-mono truncate">PM2.5: 12 | TVOC: 85 | NO₂: 14</div>
+        </div>
+      </button>
+
+      <button data-scenario="busstop" class="scenario-btn group text-left bg-cardSurface hover:bg-[#1c232d] border border-borderSubtle rounded-xl p-3.5 transition-all duration-150 flex items-center gap-3.5">
+        <div class="w-10 h-10 rounded-lg bg-red-500/15 border border-red-500/30 text-red-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition">
+          <i class="fa-solid fa-bus"></i>
+        </div>
+        <div class="min-w-0">
+          <div class="text-sm font-bold text-white truncate">2. Crowded Bus Stop / Traffic</div>
+          <div class="text-xs text-slate-400 font-mono truncate">PM2.5: 118 | TVOC: 270 | NO₂: 92</div>
+        </div>
+      </button>
+
+      <button data-scenario="construction" class="scenario-btn group text-left bg-cardSurface hover:bg-[#1c232d] border border-borderSubtle rounded-xl p-3.5 transition-all duration-150 flex items-center gap-3.5">
+        <div class="w-10 h-10 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition">
+          <i class="fa-solid fa-person-digging"></i>
+        </div>
+        <div class="min-w-0">
+          <div class="text-sm font-bold text-white truncate">3. Dusty Construction Road</div>
+          <div class="text-xs text-slate-400 font-mono truncate">PM2.5: 185 | TVOC: 160 | NO₂: 42</div>
+        </div>
+      </button>
+
+      <button data-scenario="lab" class="scenario-btn group text-left bg-cardSurface hover:bg-[#1c232d] border border-borderSubtle rounded-xl p-3.5 transition-all duration-150 flex items-center gap-3.5">
+        <div class="w-10 h-10 rounded-lg bg-purple-500/15 border border-purple-500/30 text-purple-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition">
+          <i class="fa-solid fa-flask"></i>
+        </div>
+        <div class="min-w-0">
+          <div class="text-sm font-bold text-white truncate">4. Poorly Ventilated Lab / Room</div>
+          <div class="text-xs text-slate-400 font-mono truncate">PM2.5: 18 | TVOC: 460 | NO₂: 22</div>
+        </div>
+      </button>
+    </section>
+
+    <!-- ==================== MAIN SPLIT-SCREEN COMPARISON ==================== -->
+    <main class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+      <!-- LEFT PANEL (4 cols): General City AQI (Standard Weather App) -->
+      <section class="lg:col-span-4 bg-cardSurface border border-borderSubtle rounded-2xl p-5 flex flex-col justify-between shadow-lg">
+        <div>
+          <div class="flex items-center justify-between mb-4">
+            <span class="text-xs font-bold uppercase tracking-wider text-sky-400 bg-sky-500/10 border border-sky-500/30 px-2.5 py-1 rounded-md">
+              The Problem • Macro Data
+            </span>
+            <span class="text-xs text-slate-400 font-mono">Regional Station</span>
+          </div>
+
+          <h2 class="text-lg font-bold text-white flex items-center gap-2">
+            <i class="fa-solid fa-cloud-sun text-sky-400"></i>
+            General City AQI
+          </h2>
+          <p class="text-xs text-slate-400 mb-5">Standard Smartphone Weather App View</p>
+
+          <!-- Calm Smartphone Weather App Card Mockup -->
+          <div class="bg-gradient-to-br from-[#132238] via-[#101b2d] to-[#0d1523] border border-sky-500/25 rounded-2xl p-5 shadow-inner relative overflow-hidden">
+            <div class="flex items-center justify-between text-xs text-sky-200/80 mb-3">
+              <span class="font-semibold flex items-center gap-1.5">
+                <i class="fa-solid fa-location-dot text-sky-400"></i>
+                <span id="weatherCityName">Mangaluru</span>
+              </span>
+              <span class="font-mono text-[11px] opacity-75">Hourly Avg</span>
+            </div>
+
+            <div class="flex items-end justify-between my-4">
+              <div>
+                <div class="text-xs text-slate-400 uppercase tracking-wider">US AQI</div>
+                <div id="cityAqiVal" class="text-5xl font-extrabold text-white tracking-tight mt-0.5">--</div>
+              </div>
+              <div class="text-right">
+                <span id="cityAqiBadge" class="inline-block px-3 py-1 rounded-full text-xs font-bold bg-green-500/20 text-green-300 border border-green-500/30">
+                  Good
+                </span>
+                <div class="text-[11px] text-slate-400 mt-1.5">Station 6.4 km away</div>
+              </div>
+            </div>
+
+            <!-- City Metrics Grid -->
+            <div class="grid grid-cols-3 gap-2 pt-4 border-t border-sky-500/15 text-center">
+              <div class="bg-[#0d1117]/60 rounded-xl p-2.5">
+                <div class="text-[11px] text-slate-400">PM₂.₅</div>
+                <div class="text-sm font-bold text-slate-100 font-mono mt-0.5"><span id="cityPm25Val">--</span> <span class="text-[10px] font-normal text-slate-400">µg/m³</span></div>
+              </div>
+              <div class="bg-[#0d1117]/60 rounded-xl p-2.5">
+                <div class="text-[11px] text-slate-400">NO₂</div>
+                <div class="text-sm font-bold text-slate-100 font-mono mt-0.5"><span id="cityNo2Val">--</span> <span class="text-[10px] font-normal text-slate-400">µg/m³</span></div>
+              </div>
+              <div class="bg-[#0d1117]/60 rounded-xl p-2.5">
+                <div class="text-[11px] text-slate-400">Pollen</div>
+                <div class="text-sm font-bold text-slate-100 font-mono mt-0.5"><span id="cityPollenVal">25</span><span class="text-[10px] font-normal text-slate-400">/100</span></div>
+              </div>
+            </div>
+
+            <!-- Static Reassuring Status Message -->
+            <div class="mt-4 bg-sky-500/10 border border-sky-500/20 rounded-xl p-3 flex items-start gap-2.5">
+              <i class="fa-solid fa-circle-info text-sky-400 mt-0.5 text-sm"></i>
+              <p id="cityStatusMsg" class="text-xs text-sky-100/90 leading-relaxed">
+                Air quality looks acceptable across the city. No general advisories active.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Blind Spot Callout -->
+        <div class="mt-4 bg-[#0d1117] border border-borderSubtle rounded-xl p-3.5">
+          <div class="flex items-center justify-between text-xs mb-1">
+            <span class="text-slate-400 font-medium">Micro-Environment Blind Spot</span>
+            <span id="blindSpotDelta" class="font-mono font-bold text-teal-400">+0 pts gap</span>
+          </div>
+          <p class="text-[11px] text-slate-400 leading-relaxed">
+            City-wide apps average readings from distant towers and miss sudden street-level exhaust, dust, or indoor chemical fumes.
+          </p>
+        </div>
+      </section>
+
+      <!-- RIGHT PANEL (8 cols): SmartAQI Pod & Smartwatch Prototype -->
+      <section class="lg:col-span-8 bg-cardSurface border border-borderSubtle rounded-2xl p-5 flex flex-col justify-between shadow-lg">
+        <!-- Top Row Header -->
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-teal-400 bg-teal-500/10 border border-teal-500/30 px-2.5 py-1 rounded-md">
+                Our Prototype • Micro-Environment
+              </span>
+              <span class="text-xs text-slate-400 font-mono hidden sm:inline">BLE 5.0 Active</span>
+            </div>
+            <h2 class="text-lg font-bold text-white mt-1.5 flex items-center gap-2">
+              <i class="fa-solid fa-microchip text-teal-400"></i>
+              SmartAQI Pod &amp; Smartwatch Mirror
+            </h2>
+          </div>
+
+          <!-- Haptic Sound Toggle -->
+          <button id="soundToggleBtn" class="bg-[#0d1117] hover:bg-[#21262d] border border-borderSubtle text-slate-300 text-xs font-semibold px-3 py-2 rounded-xl flex items-center gap-2 transition">
+            <i id="soundIcon" class="fa-solid fa-volume-xmark text-slate-400"></i>
+            <span id="soundLabel">Haptic Buzz: Muted</span>
+          </button>
+        </div>
+
+        <!-- Hardware Mockups Side-by-Side -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+
+          <!-- 1) AERO-POD WEARABLE MOCKUP -->
+          <div class="bg-[#0d1117] border border-borderSubtle rounded-2xl p-4 flex flex-col items-center justify-between relative">
+            <div class="w-full flex items-center justify-between text-xs text-slate-400 mb-2">
+              <span class="font-semibold text-slate-200">Aero-Pod Sensor Module</span>
+              <span id="podLedLabel" class="font-mono text-green-400">LED: SAFE</span>
+            </div>
+
+            <!-- Pod Visual Body -->
+            <div class="my-2 relative flex items-center justify-center">
+              <!-- Clip-on strap silhouette behind pod -->
+              <div class="w-48 h-12 bg-[#1c2128] border border-slate-700/60 rounded-lg absolute"></div>
+
+              <!-- Main Rounded Rectangular Pod -->
+              <div class="relative z-10 w-32 h-40 rounded-[26px] bg-gradient-to-b from-[#242b35] to-[#12161c] border-2 border-teal-500/40 shadow-2xl flex flex-col items-center justify-between py-3.5 px-3">
+                <!-- Air Intake Vent Slots -->
+                <div class="grid grid-cols-5 gap-1.5 w-20">
+                  <div class="h-5 bg-[#090c10] rounded-full border border-slate-700/60"></div>
+                  <div class="h-5 bg-[#090c10] rounded-full border border-slate-700/60"></div>
+                  <div class="h-5 bg-[#090c10] rounded-full border border-slate-700/60"></div>
+                  <div class="h-5 bg-[#090c10] rounded-full border border-slate-700/60"></div>
+                  <div class="h-5 bg-[#090c10] rounded-full border border-slate-700/60"></div>
+                </div>
+
+                <!-- Glowing Circular LED Ring -->
+                <div id="podLedRing" class="w-11 h-11 rounded-full border-[3.5px] bg-[#0d1117] flex items-center justify-center transition-all duration-300 led-safe">
+                  <span id="podScoreMini" class="text-xs font-extrabold font-mono text-white">18</span>
+                </div>
+
+                <!-- Branding & USB-C indicator -->
+                <div class="text-center">
+                  <div class="text-[9px] font-extrabold tracking-[0.2em] text-slate-400">AERO-POD</div>
+                  <div class="w-5 h-1 bg-slate-700 rounded-full mx-auto mt-1"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="w-full text-center text-[11px] text-slate-400 mt-1">
+              Vented TPU Housing • Snap-Anywhere Mount
+            </div>
+          </div>
+
+          <!-- 2) SMARTWATCH MOCKUP (Fire-Boltt Style Square Bezel) -->
+          <div class="bg-[#0d1117] border border-borderSubtle rounded-2xl p-4 flex flex-col items-center justify-between">
+            <div class="w-full flex items-center justify-between text-xs text-slate-400 mb-2">
+              <span class="font-semibold text-slate-200">Smartwatch Alert Mirror</span>
+              <span id="watchStatusTag" class="font-mono text-green-400">NORMAL</span>
+            </div>
+
+            <!-- Watch Bezel Container -->
+            <div class="my-2 relative flex items-center justify-center">
+              <!-- Top & Bottom Watch Straps -->
+              <div class="w-24 h-48 bg-[#1a2029] border-x border-slate-700/50 rounded-xl absolute"></div>
+
+              <!-- Square Watch Body -->
+              <div id="smartwatchBody" class="relative z-10 w-40 h-44 rounded-[28px] bg-[#1c2128] p-2 border-2 border-slate-600/80 shadow-2xl transition-colors duration-300">
+                <!-- Side Crown Button -->
+                <div class="w-1.5 h-7 bg-slate-500 rounded-r-md absolute -right-2 top-11 border border-slate-400/50"></div>
+
+                <!-- Watch OLED Screen -->
+                <div id="watchScreen" class="w-full h-full rounded-[20px] bg-black p-2.5 flex flex-col justify-between overflow-hidden relative border border-slate-800">
+                  <!-- Top Bar: Time & BLE -->
+                  <div class="flex items-center justify-between text-[10px] font-mono text-slate-400">
+                    <span id="watchClock">12:00</span>
+                    <span class="text-teal-400"><i class="fa-brands fa-bluetooth-b"></i></span>
+                  </div>
+
+                  <!-- Center Risk Score -->
+                  <div class="text-center my-auto">
+                    <div class="text-[9px] uppercase tracking-wider text-slate-400">Personal Risk</div>
+                    <div id="watchRiskScore" class="text-3xl font-extrabold font-mono text-green-400 leading-none my-0.5">18</div>
+                    <div class="flex justify-center gap-2 text-[9px] font-mono text-slate-300 mt-1">
+                      <span>PM:<b id="watchPm25">12</b></span>
+                      <span>VOC:<b id="watchTvoc">85</b></span>
+                    </div>
+                  </div>
+
+                  <!-- Actionable Alert Banner (Visible when Critical > 65) -->
+                  <div id="watchAlertBanner" class="hidden bg-red-600 text-white text-[9px] font-bold leading-tight text-center py-1 px-1.5 rounded-lg animate-pulse">
+                    CRITICAL SPIKE — WEAR MASK
+                  </div>
+                  <div id="watchSafeBanner" class="bg-green-500/15 text-green-400 text-[9px] font-semibold text-center py-1 rounded-lg border border-green-500/30">
+                    Air Quality Safe
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="w-full text-center text-[11px] text-slate-400 mt-1">
+              OS Push Mirror • Haptic Vibration Trigger
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Hardware Telemetry Cards (4 sensors) -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-4">
+          <div class="bg-[#0d1117] border border-borderSubtle rounded-xl p-3">
+            <div class="text-[11px] text-slate-400 flex justify-between">
+              <span>PM₂.₅</span>
+              <span class="font-mono text-[10px] text-teal-400">PMSA003I</span>
+            </div>
+            <div class="text-lg font-extrabold font-mono text-white mt-1">
+              <span id="livePm25">12.0</span> <span class="text-xs font-normal text-slate-400">µg/m³</span>
+            </div>
+          </div>
+
+          <div class="bg-[#0d1117] border border-borderSubtle rounded-xl p-3">
+            <div class="text-[11px] text-slate-400 flex justify-between">
+              <span>TVOC</span>
+              <span class="font-mono text-[10px] text-teal-400">SGP41</span>
+            </div>
+            <div class="text-lg font-extrabold font-mono text-white mt-1">
+              <span id="liveTvoc">85.0</span> <span class="text-xs font-normal text-slate-400">ppb</span>
+            </div>
+          </div>
+
+          <div class="bg-[#0d1117] border border-borderSubtle rounded-xl p-3">
+            <div class="text-[11px] text-slate-400 flex justify-between">
+              <span>NO₂ Gas</span>
+              <span class="font-mono text-[10px] text-teal-400">SGP41</span>
+            </div>
+            <div class="text-lg font-extrabold font-mono text-white mt-1">
+              <span id="liveNo2">14.0</span> <span class="text-xs font-normal text-slate-400">µg/m³</span>
+            </div>
+          </div>
+
+          <div class="bg-[#0d1117] border border-borderSubtle rounded-xl p-3">
+            <div class="text-[11px] text-slate-400 flex justify-between">
+              <span>Climate</span>
+              <span class="font-mono text-[10px] text-teal-400">BME680</span>
+            </div>
+            <div class="text-lg font-extrabold font-mono text-white mt-1">
+              <span id="liveTemp">28.4</span>° <span class="text-xs font-normal text-slate-400"><span id="liveHum">64</span>%</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- BLE Packet Log & Battery Duty-Cycling Bar -->
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+          <!-- Terminal BLE Stream -->
+          <div class="md:col-span-7 bg-[#090c10] border border-borderSubtle rounded-xl p-3 font-mono text-[11px]">
+            <div class="flex items-center justify-between text-slate-400 border-b border-slate-800 pb-1.5 mb-2">
+              <span class="flex items-center gap-1.5 text-teal-400 font-semibold">
+                <i class="fa-solid fa-terminal text-[10px]"></i> Seeed Studio XIAO BLE Stream
+              </span>
+              <span class="text-[10px]">CSV: TVOC,PM25,NO2,T,H</span>
+            </div>
+            <div id="bleTerminal" class="terminal-log h-16 overflow-y-auto space-y-1 text-slate-300">
+              <div class="text-slate-500">[BLE INIT] Advertising SmartAQI-Strap...</div>
+            </div>
+          </div>
+
+          <!-- Battery & Duty Cycling Status -->
+          <div class="md:col-span-5 bg-[#0d1117] border border-borderSubtle rounded-xl p-3 flex flex-col justify-between">
+            <div class="flex items-center justify-between text-xs mb-1.5">
+              <span class="font-semibold text-slate-200 flex items-center gap-1.5">
+                <i class="fa-solid fa-battery-three-quarters text-green-400"></i> 3.7V 150mAh LiPo
+              </span>
+              <span id="batteryRuntime" class="font-mono font-bold text-teal-400 text-xs">~18.5 hrs</span>
+            </div>
+
+            <!-- Mode Toggle -->
+            <div class="grid grid-cols-2 gap-1.5 bg-[#161b22] p-1 rounded-lg border border-borderSubtle my-1">
+              <button id="modeEcoBtn" class="text-[11px] font-semibold py-1 rounded-md bg-teal-500/20 text-teal-300 border border-teal-500/40 transition">
+                Duty-Cycled Eco
+              </button>
+              <button id="modeContBtn" class="text-[11px] font-semibold py-1 rounded-md text-slate-400 hover:text-slate-200 transition">
+                Continuous
+              </button>
+            </div>
+
+            <div id="batteryNote" class="text-[10px] text-slate-400 mt-1">
+              PM fan wakes 8s every 3 min (~8.1 mA avg)
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- ==================== MANUAL OVERRIDE SLIDERS & RISK ENGINE MATRIX ==================== -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+      <!-- Manual Override Sliders (6 cols) -->
+      <div class="lg:col-span-6 bg-cardSurface border border-borderSubtle rounded-2xl p-5 shadow-lg">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-base font-bold text-white flex items-center gap-2">
+            <i class="fa-solid fa-sliders text-teal-400"></i>
+            Interactive Sensor Override (Judge Controls)
+          </h3>
+          <span class="text-xs text-slate-400">Drag to test edge cases</span>
+        </div>
+
+        <div class="space-y-4">
+          <!-- PM2.5 Slider -->
+          <div>
+            <div class="flex justify-between text-xs mb-1.5">
+              <label for="sliderPm25" class="font-medium text-slate-300">PM₂.₅ Particulate Matter (PMSA003I)</label>
+              <span class="font-mono font-bold text-teal-400"><span id="valPm25">12</span> µg/m³</span>
+            </div>
+            <input id="sliderPm25" type="range" min="0" max="250" value="12" class="w-full" />
+          </div>
+
+          <!-- TVOC Slider -->
+          <div>
+            <div class="flex justify-between text-xs mb-1.5">
+              <label for="sliderTvoc" class="font-medium text-slate-300">TVOC Volatile Organic Compounds (SGP41)</label>
+              <span class="font-mono font-bold text-teal-400"><span id="valTvoc">85</span> ppb</span>
+            </div>
+            <input id="sliderTvoc" type="range" min="0" max="600" value="85" class="w-full" />
+          </div>
+
+          <!-- NO2 Slider -->
+          <div>
+            <div class="flex justify-between text-xs mb-1.5">
+              <label for="sliderNo2" class="font-medium text-slate-300">NO₂ Nitrogen Dioxide Exhaust</label>
+              <span class="font-mono font-bold text-teal-400"><span id="valNo2">14</span> µg/m³</span>
+            </div>
+            <input id="sliderNo2" type="range" min="0" max="150" value="14" class="w-full" />
+          </div>
+
+          <!-- Regional Pollen Slider -->
+          <div>
+            <div class="flex justify-between text-xs mb-1.5">
+              <label for="sliderPollen" class="font-medium text-slate-300">Regional Pollen API Score</label>
+              <span class="font-mono font-bold text-teal-400"><span id="valPollen">25</span> / 100</span>
+            </div>
+            <input id="sliderPollen" type="range" min="0" max="100" value="25" class="w-full" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Live Risk Engine Matrix (6 cols) -->
+      <div class="lg:col-span-6 bg-cardSurface border border-borderSubtle rounded-2xl p-5 shadow-lg flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-base font-bold text-white flex items-center gap-2">
+              <i class="fa-solid fa-calculator text-teal-400"></i>
+              Live Risk Engine Matrix
+            </h3>
+            <span id="riskCategoryPill" class="px-3 py-1 rounded-full text-xs font-bold bg-green-500/20 text-green-300 border border-green-500/30">
+              LOW RISK
+            </span>
+          </div>
+
+          <!-- Formula Box -->
+          <div class="bg-[#0d1117] border border-borderSubtle rounded-xl px-3.5 py-2.5 font-mono text-[11px] sm:text-xs text-slate-300 mb-4 overflow-x-auto">
+            Risk Index = (<span class="text-purple-400">0.35</span> × Norm_TVOC) + (<span class="text-amber-400">0.45</span> × NonLinear_PM2.5) + (<span class="text-sky-400">0.20</span> × Pollen_API)
+          </div>
+
+          <!-- Weighted Contribution Bars -->
+          <div class="space-y-3.5">
+            <!-- PM2.5 Contribution -->
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-slate-300 font-medium">Non-Linear PM₂.₅ Weight (45% max)</span>
+                <span id="contribPm25Text" class="font-mono font-bold text-amber-400">+11.2 pts</span>
+              </div>
+              <div class="w-full h-2.5 bg-[#0d1117] rounded-full overflow-hidden border border-borderSubtle">
+                <div id="barPm25" class="h-full bg-amber-400 rounded-full transition-all duration-300" style="width: 25%"></div>
+              </div>
+            </div>
+
+            <!-- TVOC Contribution -->
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-slate-300 font-medium">Normalized TVOC Weight (35% max)</span>
+                <span id="contribTvocText" class="font-mono font-bold text-purple-400">+6.0 pts</span>
+              </div>
+              <div class="w-full h-2.5 bg-[#0d1117] rounded-full overflow-hidden border border-borderSubtle">
+                <div id="barTvoc" class="h-full bg-purple-400 rounded-full transition-all duration-300" style="width: 17%"></div>
+              </div>
+            </div>
+
+            <!-- Pollen Contribution -->
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-slate-300 font-medium">Regional Pollen API Weight (20% max)</span>
+                <span id="contribPollenText" class="font-mono font-bold text-sky-400">+5.0 pts</span>
+              </div>
+              <div class="w-full h-2.5 bg-[#0d1117] rounded-full overflow-hidden border border-borderSubtle">
+                <div id="barPollen" class="h-full bg-sky-400 rounded-full transition-all duration-300" style="width: 25%"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Final Computed Score Footer -->
+        <div class="mt-4 pt-3 border-t border-borderSubtle flex items-center justify-between">
+          <span class="text-xs text-slate-400">Aggregated Respiratory Risk Score (0–100)</span>
+          <div class="flex items-baseline gap-1">
+            <span id="finalRiskScore" class="text-3xl font-extrabold font-mono text-green-400">22.2</span>
+            <span class="text-xs text-slate-500 font-mono">/ 100</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== BOTTOM FULL-WIDTH REAL-TIME COMPARISON CHART ==================== -->
+    <section class="bg-cardSurface border border-borderSubtle rounded-2xl p-5 shadow-lg">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+        <div>
+          <h3 class="text-base font-bold text-white flex items-center gap-2">
+            <i class="fa-solid fa-chart-line text-teal-400"></i>
+            Real-Time Exposure Blind Spot (Last 30 Seconds)
+          </h3>
+          <p class="text-xs text-slate-400">
+            Comparing flat regional city-wide AQI against live personal wearable sensor spikes
+          </p>
+        </div>
+        <div class="flex items-center gap-4 text-xs font-medium">
+          <span class="flex items-center gap-1.5 text-sky-400">
+            <span class="w-4 h-0.5 border-t-2 border-dashed border-sky-400 inline-block"></span>
+            General City AQI
+          </span>
+          <span class="flex items-center gap-1.5 text-green-400" id="chartLegendPod">
+            <span class="w-3 h-3 rounded-full bg-green-400 inline-block"></span>
+            SmartAQI Personal Risk
+          </span>
+        </div>
+      </div>
+
+      <div class="relative w-full h-64 sm:h-72">
+        <canvas id="comparisonChart"></canvas>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- ==================== SIMULATION LOGIC & API INTEGRATION ==================== -->
+  <script>
+    // 1. City Coordinates & Offline Fallback Baselines
+    const CITIES = {
+      mangaluru: { name: 'Mangaluru', lat: 12.9141, lon: 74.8560, fallback: { aqi: 38, pm25: 11.4, no2: 9.2, temp: 28.6, hum: 68 } },
+      bengaluru: { name: 'Bengaluru', lat: 12.9716, lon: 77.5946, fallback: { aqi: 54, pm25: 16.8, no2: 18.5, temp: 24.2, hum: 58 } },
+      mumbai:    { name: 'Mumbai',    lat: 19.0760, lon: 72.8777, fallback: { aqi: 68, pm25: 22.4, no2: 24.1, temp: 30.1, hum: 72 } },
+      delhi:     { name: 'Delhi',     lat: 28.6139, lon: 77.2090, fallback: { aqi: 92, pm25: 38.5, no2: 34.0, temp: 22.5, hum: 48 } }
+    };
+
+    // 2. 1-Click Commute Scenarios
+    const SCENARIOS = {
+      campus:       { pm25: 12,  tvoc: 85,  no2: 14, pollen: 25 },
+      busstop:      { pm25: 118, tvoc: 270, no2: 92, pollen: 45 },
+      construction: { pm25: 185, tvoc: 160, no2: 42, pollen: 60 },
+      lab:          { pm25: 18,  tvoc: 460, no2: 22, pollen: 20 }
+    };
+
+    // 3. Global Application State
+    const state = {
+      cityKey: 'mangaluru',
+      cityAqi: 38,
+      cityPm25: 11.4,
+      cityNo2: 9.2,
+      // Target values controlled by presets or sliders
+      targetPm25: 12,
+      targetTvoc: 85,
+      targetNo2: 14,
+      pollen: 25,
+      temp: 28.6,
+      hum: 68,
+      // Current jittered live sensor values
+      livePm25: 12,
+      liveTvoc: 85,
+      liveNo2: 14,
+      riskScore: 22,
+      soundEnabled: false,
+      ecoMode: true,
+      chartLabels: [],
+      citySeries: [],
+      podSeries: []
+    };
+
+    // Web Audio API Context for optional haptic buzz
+    let audioCtx = null;
+
+    function playHapticBuzz() {
+      if (!state.soundEnabled) return;
+      try {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(115, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.18);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.18);
+      } catch (err) {
+        // Ignore audio errors if browser blocks autoplay
+      }
+    }
+
+    // 4. Non-Linear EPA-style PM2.5 Normalization (0-100)
+    function computeNonLinearPM25(pm) {
+      if (pm <= 12) return (pm / 12) * 25;
+      if (pm <= 35.4) return 25 + ((pm - 12) / (35.4 - 12)) * 25;
+      if (pm <= 55.4) return 50 + ((pm - 35.4) / (55.4 - 35.4)) * 15;
+      if (pm <= 150.4) return 65 + ((pm - 55.4) / (150.4 - 55.4)) * 20;
+      return Math.min(100, 85 + ((pm - 150.4) / (250 - 150.4)) * 15);
+    }
+
+    // 5. Risk Engine Matrix Calculation
+    function calculateRiskMatrix(pm25, tvoc, pollen) {
+      const normTvoc = Math.min(100, (tvoc / 500) * 100);
+      const nonLinearPm = computeNonLinearPM25(pm25);
+      const normPollen = Math.min(100, Math.max(0, pollen));
+
+      const contribTvoc = 0.35 * normTvoc;
+      const contribPm25 = 0.45 * nonLinearPm;
+      const contribPollen = 0.20 * normPollen;
+
+      const total = Math.min(100, contribTvoc + contribPm25 + contribPollen);
+      return { total, contribTvoc, contribPm25, contribPollen };
+    }
+
+    // 6. Fetch Live Open-Meteo Air Quality API with Seamless Offline Fallback
+    async function fetchCityAQI(cityKey) {
+      const city = CITIES[cityKey];
+      const pill = document.getElementById('apiStatusPill');
+      const dot = document.getElementById('apiStatusDot');
+      const text = document.getElementById('apiStatusText');
+      const refreshIcon = document.getElementById('refreshIcon');
+
+      refreshIcon.classList.add('fa-spin');
+      document.getElementById('weatherCityName').textContent = city.name;
+
+      const url = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${city.lat}&longitude=${city.lon}&current=us_aqi,pm2_5,nitrogen_dioxide`;
+
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 4000);
+
+      try {
+        const res = await fetch(url, { signal: controller.signal });
+        clearTimeout(timeoutId);
+        if (!res.ok) throw new Error('API Error');
+        const data = await res.json();
+
+        if (data && data.current) {
+          state.cityAqi = Math.round(data.current.us_aqi ?? city.fallback.aqi);
+          state.cityPm25 = Number((data.current.pm2_5 ?? city.fallback.pm25).toFixed(1));
+          state.cityNo2 = Number((data.current.nitrogen_dioxide ?? city.fallback.no2).toFixed(1));
+          state.temp = city.fallback.temp;
+          state.hum = city.fallback.hum;
+
+          // Update status pill to Live
+          pill.className = 'px-3 py-1.5 rounded-full text-xs font-semibold border flex items-center gap-1.5 bg-teal-500/10 text-teal-300 border-teal-500/30';
+          dot.className = 'w-2 h-2 rounded-full bg-teal-400 animate-pulse';
+          text.textContent = 'Live Open-Meteo API';
+        } else {
+          throw new Error('Invalid payload');
+        }
+      } catch (e) {
+        clearTimeout(timeoutId);
+        // Seamless Offline Fallback
+        state.cityAqi = city.fallback.aqi;
+        state.cityPm25 = city.fallback.pm25;
+        state.cityNo2 = city.fallback.no2;
+        state.temp = city.fallback.temp;
+        state.hum = city.fallback.hum;
+
+        pill.className = 'px-3 py-1.5 rounded-full text-xs font-semibold border flex items-center gap-1.5 bg-amber-500/10 text-amber-300 border-amber-500/30';
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+        text.textContent = 'Offline Fallback Mode';
+      } finally {
+        refreshIcon.classList.remove('fa-spin');
+        renderCityWeatherCard();
+      }
+    }
+
+    function renderCityWeatherCard() {
+      document.getElementById('cityAqiVal').textContent = state.cityAqi;
+      document.getElementById('cityPm25Val').textContent = state.cityPm25;
+      document.getElementById('cityNo2Val').textContent = state.cityNo2;
+      document.getElementById('cityPollenVal').textContent = state.pollen;
+
+      const badge = document.getElementById('cityAqiBadge');
+      const msg = document.getElementById('cityStatusMsg');
+
+      if (state.cityAqi <= 50) {
+        badge.textContent = 'Good';
+        badge.className = 'inline-block px-3 py-1 rounded-full text-xs font-bold bg-green-500/20 text-green-300 border border-green-500/30';
+        msg.textContent = 'Air quality looks acceptable across the city. No general advisories active.';
+      } else if (state.cityAqi <= 100) {
+        badge.textContent = 'Moderate';
+        badge.className = 'inline-block px-3 py-1 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30';
+        msg.textContent = 'General city air is moderate. Acceptable for most outdoor activities.';
+      } else {
+        badge.textContent = 'Unhealthy';
+        badge.className = 'inline-block px-3 py-1 rounded-full text-xs font-bold bg-red-500/20 text-red-300 border border-red-500/30';
+        msg.textContent = 'Elevated regional AQI reported by city monitoring stations.';
+      }
+    }
+
+    // 7. Update UI for Hardware Mockups, Telemetry, & Risk Matrix
+    function updateDashboardUI() {
+      const { total, contribTvoc, contribPm25, contribPollen } = calculateRiskMatrix(
+        state.livePm25,
+        state.liveTvoc,
+        state.pollen
+      );
+      state.riskScore = total;
+      const roundedScore = Math.round(total);
+
+      // Update Live Sensor Cards
+      document.getElementById('livePm25').textContent = state.livePm25.toFixed(1);
+      document.getElementById('liveTvoc').textContent = state.liveTvoc.toFixed(1);
+      document.getElementById('liveNo2').textContent = state.liveNo2.toFixed(1);
+      document.getElementById('liveTemp').textContent = state.temp.toFixed(1);
+      document.getElementById('liveHum').textContent = Math.round(state.hum);
+
+      // Update Matrix Bars & Text
+      document.getElementById('contribPm25Text').textContent = `+${contribPm25.toFixed(1)} pts`;
+      document.getElementById('contribTvocText').textContent = `+${contribTvoc.toFixed(1)} pts`;
+      document.getElementById('contribPollenText').textContent = `+${contribPollen.toFixed(1)} pts`;
+
+      document.getElementById('barPm25').style.width = `${(contribPm25 / 45) * 100}%`;
+      document.getElementById('barTvoc').style.width = `${(contribTvoc / 35) * 100}%`;
+      document.getElementById('barPollen').style.width = `${(contribPollen / 20) * 100}%`;
+
+      const finalScoreEl = document.getElementById('finalRiskScore');
+      finalScoreEl.textContent = total.toFixed(1);
+
+      // Update Blind Spot Delta (comparing scaled city AQI vs Personal Risk)
+      const scaledCity = Math.min(100, state.cityAqi);
+      const delta = Math.round(total - scaledCity);
+      const deltaEl = document.getElementById('blindSpotDelta');
+      if (delta > 15) {
+        deltaEl.textContent = `+${delta} pts higher locally!`;
+        deltaEl.className = 'font-mono font-bold text-red-400';
+      } else if (delta > 0) {
+        deltaEl.textContent = `+${delta} pts local variance`;
+        deltaEl.className = 'font-mono font-bold text-amber-400';
+      } else {
+        deltaEl.textContent = `Aligned (${delta} pts)`;
+        deltaEl.className = 'font-mono font-bold text-green-400';
+      }
+
+      // Update Aero-Pod LED & Smartwatch Mockup
+      const podLed = document.getElementById('podLedRing');
+      const podLedLabel = document.getElementById('podLedLabel');
+      const podScoreMini = document.getElementById('podScoreMini');
+
+      const watchBody = document.getElementById('smartwatchBody');
+      const watchScore = document.getElementById('watchRiskScore');
+      const watchStatusTag = document.getElementById('watchStatusTag');
+      const watchAlertBanner = document.getElementById('watchAlertBanner');
+      const watchSafeBanner = document.getElementById('watchSafeBanner');
+      const riskPill = document.getElementById('riskCategoryPill');
+
+      podScoreMini.textContent = roundedScore;
+      watchScore.textContent = roundedScore;
+      document.getElementById('watchPm25').textContent = Math.round(state.livePm25);
+      document.getElementById('watchTvoc').textContent = Math.round(state.liveTvoc);
+
+      if (total < 40) {
+        // SAFE
+        podLed.className = 'w-11 h-11 rounded-full border-[3.5px] bg-[#0d1117] flex items-center justify-center transition-all duration-300 led-safe';
+        podLedLabel.textContent = 'LED: SAFE';
+        podLedLabel.className = 'font-mono text-green-400';
+
+        watchBody.classList.remove('watch-haptic-alert', 'border-red-500');
+        watchBody.classList.add('border-slate-600/80');
+        watchScore.className = 'text-3xl font-extrabold font-mono text-green-400 leading-none my-0.5';
+        watchStatusTag.textContent = 'NORMAL';
+        watchStatusTag.className = 'font-mono text-green-400';
+        watchAlertBanner.classList.add('hidden');
+        watchSafeBanner.classList.remove('hidden');
+        watchSafeBanner.textContent = 'Air Quality Safe';
+        watchSafeBanner.className = 'bg-green-500/15 text-green-400 text-[9px] font-semibold text-center py-1 rounded-lg border border-green-500/30';
+
+        finalScoreEl.className = 'text-3xl font-extrabold font-mono text-green-400';
+        riskPill.textContent = 'LOW RISK';
+        riskPill.className = 'px-3 py-1 rounded-full text-xs font-bold bg-green-500/20 text-green-300 border border-green-500/30';
+      } else if (total <= 65) {
+        // MODERATE
+        podLed.className = 'w-11 h-11 rounded-full border-[3.5px] bg-[#0d1117] flex items-center justify-center transition-all duration-300 led-moderate';
+        podLedLabel.textContent = 'LED: MODERATE';
+        podLedLabel.className = 'font-mono text-amber-400';
+
+        watchBody.classList.remove('watch-haptic-alert', 'border-red-500');
+        watchBody.classList.add('border-amber-500/70');
+        watchScore.className = 'text-3xl font-extrabold font-mono text-amber-400 leading-none my-0.5';
+        watchStatusTag.textContent = 'CAUTION';
+        watchStatusTag.className = 'font-mono text-amber-400';
+        watchAlertBanner.classList.add('hidden');
+        watchSafeBanner.classList.remove('hidden');
+        watchSafeBanner.textContent = 'Moderate — Monitor';
+        watchSafeBanner.className = 'bg-amber-500/15 text-amber-300 text-[9px] font-semibold text-center py-1 rounded-lg border border-amber-500/30';
+
+        finalScoreEl.className = 'text-3xl font-extrabold font-mono text-amber-400';
+        riskPill.textContent = 'MODERATE RISK';
+        riskPill.className = 'px-3 py-1 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30';
+      } else {
+        // CRITICAL (> 65)
+        podLed.className = 'w-11 h-11 rounded-full border-[3.5px] bg-[#0d1117] flex items-center justify-center transition-all duration-300 led-critical';
+        podLedLabel.textContent = 'LED: CRITICAL';
+        podLedLabel.className = 'font-mono text-red-400 font-bold';
+
+        watchBody.classList.add('watch-haptic-alert', 'border-red-500');
+        watchBody.classList.remove('border-slate-600/80', 'border-amber-500/70');
+        watchScore.className = 'text-3xl font-extrabold font-mono text-red-400 leading-none my-0.5';
+        watchStatusTag.textContent = 'HAPTIC ALERT!';
+        watchStatusTag.className = 'font-mono text-red-400 font-bold animate-pulse';
+
+        watchSafeBanner.classList.add('hidden');
+        watchAlertBanner.classList.remove('hidden');
+
+        // Context-aware alert text
+        if (state.liveTvoc > 300 && state.livePm25 < 50) {
+          watchAlertBanner.textContent = 'HIGH INDOOR TVOCs — VENTILATE';
+        } else {
+          watchAlertBanner.textContent = 'CRITICAL PM2.5 — DIVERT ROUTE';
+        }
+
+        finalScoreEl.className = 'text-3xl font-extrabold font-mono text-red-400';
+        riskPill.textContent = 'CRITICAL HAZARD';
+        riskPill.className = 'px-3 py-1 rounded-full text-xs font-bold bg-red-500/20 text-red-300 border border-red-500/40 animate-pulse';
+
+        playHapticBuzz();
+      }
+    }
+
+    // 8. Append BLE CSV Packet to Terminal
+    function appendBlePacket() {
+      const terminal = document.getElementById('bleTerminal');
+      const now = new Date();
+      const timeStr = now.toTimeString().split(' ')[0];
+      const csv = `${state.liveTvoc.toFixed(1)},${state.livePm25.toFixed(1)},${state.liveNo2.toFixed(1)},${state.temp.toFixed(1)},${state.hum.toFixed(1)}`;
+
+      const line = document.createElement('div');
+      line.innerHTML = `<span class="text-slate-500">${timeStr}</span> <span class="text-teal-400">[BLE TX]</span> ${csv}`;
+      terminal.appendChild(line);
+
+      // Keep last 12 lines
+      while (terminal.children.length > 12) {
+        terminal.removeChild(terminal.firstChild);
+      }
+      terminal.scrollTop = terminal.scrollHeight;
+    }
+
+    // 9. Chart.js Real-Time Rolling Comparison Chart
+    let comparisonChart = null;
+
+    function initChart() {
+      const ctx = document.getElementById('comparisonChart').getContext('2d');
+      const initialLabels = Array.from({ length: 20 }, (_, i) => `-${(20 - i) * 1.5}s`);
+      state.chartLabels = initialLabels;
+      state.citySeries = Array(20).fill(Math.min(100, state.cityAqi));
+      state.podSeries = Array(20).fill(state.riskScore);
+
+      comparisonChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: state.chartLabels,
+          datasets: [
+            {
+              label: 'General City AQI (Weather App)',
+              data: state.citySeries,
+              borderColor: '#38bdf8',
+              borderWidth: 2,
+              borderDash: [6, 6],
+              pointRadius: 0,
+              tension: 0.2,
+              fill: false
+            },
+            {
+              label: 'SmartAQI Personal Risk Index',
+              data: state.podSeries,
+              borderColor: '#22c55e',
+              backgroundColor: 'rgba(34, 197, 94, 0.12)',
+              borderWidth: 3,
+              pointRadius: 2.5,
+              pointBackgroundColor: '#22c55e',
+              tension: 0.35,
+              fill: true
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: { duration: 300 },
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: '#161b22',
+              borderColor: '#30363d',
+              borderWidth: 1,
+              titleColor: '#e6edf3',
+              bodyColor: '#cbd5e1'
+            }
+          },
+          scales: {
+            x: {
+              grid: { color: 'rgba(48, 54, 61, 0.35)' },
+              ticks: { color: '#8b949e', maxTicksLimit: 8, font: { family: 'JetBrains Mono', size: 10 } }
+            },
+            y: {
+              min: 0,
+              max: 100,
+              grid: { color: 'rgba(48, 54, 61, 0.45)' },
+              ticks: { color: '#8b949e', stepSize: 20, font: { family: 'JetBrains Mono', size: 11 } }
+            }
+          }
+        }
+      });
+    }
+
+    function updateChart() {
+      if (!comparisonChart) return;
+      const now = new Date();
+      const label = now.toTimeString().split(' ')[0];
+
+      state.chartLabels.push(label);
+      state.citySeries.push(Math.min(100, state.cityAqi));
+      state.podSeries.push(Number(state.riskScore.toFixed(1)));
+
+      if (state.chartLabels.length > 20) {
+        state.chartLabels.shift();
+        state.citySeries.shift();
+        state.podSeries.shift();
+      }
+
+      // Dynamic color for Personal Pod line based on risk threshold
+      const podDataset = comparisonChart.data.datasets[1];
+      const legendEl = document.getElementById('chartLegendPod');
+      if (state.riskScore < 40) {
+        podDataset.borderColor = '#22c55e';
+        podDataset.pointBackgroundColor = '#22c55e';
+        podDataset.backgroundColor = 'rgba(34, 197, 94, 0.14)';
+        legendEl.className = 'flex items-center gap-1.5 text-green-400';
+        legendEl.querySelector('span').className = 'w-3 h-3 rounded-full bg-green-400 inline-block';
+      } else if (state.riskScore <= 65) {
+        podDataset.borderColor = '#f59e0b';
+        podDataset.pointBackgroundColor = '#f59e0b';
+        podDataset.backgroundColor = 'rgba(245, 158, 11, 0.16)';
+        legendEl.className = 'flex items-center gap-1.5 text-amber-400';
+        legendEl.querySelector('span').className = 'w-3 h-3 rounded-full bg-amber-400 inline-block';
+      } else {
+        podDataset.borderColor = '#ef4444';
+        podDataset.pointBackgroundColor = '#ef4444';
+        podDataset.backgroundColor = 'rgba(239, 68, 68, 0.18)';
+        legendEl.className = 'flex items-center gap-1.5 text-red-400';
+        legendEl.querySelector('span').className = 'w-3 h-3 rounded-full bg-red-400 inline-block';
+      }
+
+      comparisonChart.update();
+    }
+
+    // 10. Apply Scenario or Slider Values
+    function applyTargets(pm25, tvoc, no2, pollen, activeBtn = null) {
+      state.targetPm25 = pm25;
+      state.targetTvoc = tvoc;
+      state.targetNo2 = no2;
+      state.pollen = pollen;
+
+      state.livePm25 = pm25;
+      state.liveTvoc = tvoc;
+      state.liveNo2 = no2;
+
+      // Sync Sliders
+      document.getElementById('sliderPm25').value = pm25;
+      document.getElementById('sliderTvoc').value = tvoc;
+      document.getElementById('sliderNo2').value = no2;
+      document.getElementById('sliderPollen').value = pollen;
+
+      document.getElementById('valPm25').textContent = pm25;
+      document.getElementById('valTvoc').textContent = tvoc;
+      document.getElementById('valNo2').textContent = no2;
+      document.getElementById('valPollen').textContent = pollen;
+      document.getElementById('cityPollenVal').textContent = pollen;
+
+      // Highlight active preset button
+      document.querySelectorAll('.scenario-btn').forEach(btn => {
+        btn.classList.remove('ring-2', 'ring-teal-400', 'bg-[#1c232d]');
+      });
+      if (activeBtn) {
+        activeBtn.classList.add('ring-2', 'ring-teal-400', 'bg-[#1c232d]');
+      }
+
+      updateDashboardUI();
+      appendBlePacket();
+      updateChart();
+    }
+
+    // 11. Event Listeners
+    document.querySelectorAll('.scenario-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const key = btn.getAttribute('data-scenario');
+        const s = SCENARIOS[key];
+        applyTargets(s.pm25, s.tvoc, s.no2, s.pollen, btn);
+      });
+    });
+
+    // Manual Sliders
+    ['sliderPm25', 'sliderTvoc', 'sliderNo2', 'sliderPollen'].forEach(id => {
+      document.getElementById(id).addEventListener('input', () => {
+        const pm25 = Number(document.getElementById('sliderPm25').value);
+        const tvoc = Number(document.getElementById('sliderTvoc').value);
+        const no2 = Number(document.getElementById('sliderNo2').value);
+        const pollen = Number(document.getElementById('sliderPollen').value);
+        applyTargets(pm25, tvoc, no2, pollen, null);
+      });
+    });
+
+    // City Selector & Refresh
+    document.getElementById('citySelect').addEventListener('change', (e) => {
+      state.cityKey = e.target.value;
+      fetchCityAQI(state.cityKey);
+    });
+    document.getElementById('refreshApiBtn').addEventListener('click', () => {
+      fetchCityAQI(state.cityKey);
+    });
+
+    // Haptic Sound Toggle
+    document.getElementById('soundToggleBtn').addEventListener('click', () => {
+      state.soundEnabled = !state.soundEnabled;
+      const icon = document.getElementById('soundIcon');
+      const label = document.getElementById('soundLabel');
+      if (state.soundEnabled) {
+        icon.className = 'fa-solid fa-volume-high text-teal-400';
+        label.textContent = 'Haptic Buzz: Active';
+      } else {
+        icon.className = 'fa-solid fa-volume-xmark text-slate-400';
+        label.textContent = 'Haptic Buzz: Muted';
+      }
+    });
+
+    // Battery Duty-Cycling Mode Toggle
+    const modeEcoBtn = document.getElementById('modeEcoBtn');
+    const modeContBtn = document.getElementById('modeContBtn');
+    const batteryRuntime = document.getElementById('batteryRuntime');
+    const batteryNote = document.getElementById('batteryNote');
+
+    modeEcoBtn.addEventListener('click', () => {
+      state.ecoMode = true;
+      modeEcoBtn.className = 'text-[11px] font-semibold py-1 rounded-md bg-teal-500/20 text-teal-300 border border-teal-500/40 transition';
+      modeContBtn.className = 'text-[11px] font-semibold py-1 rounded-md text-slate-400 hover:text-slate-200 transition';
+      batteryRuntime.textContent = '~18.5 hrs';
+      batteryRuntime.className = 'font-mono font-bold text-teal-400 text-xs';
+      batteryNote.textContent = 'PM fan wakes 8s every 3 min (~8.1 mA avg)';
+    });
+
+    modeContBtn.addEventListener('click', () => {
+      state.ecoMode = false;
+      modeContBtn.className = 'text-[11px] font-semibold py-1 rounded-md bg-amber-500/20 text-amber-300 border border-amber-500/40 transition';
+      modeEcoBtn.className = 'text-[11px] font-semibold py-1 rounded-md text-slate-400 hover:text-slate-200 transition';
+      batteryRuntime.textContent = '~1.4 hrs';
+      batteryRuntime.className = 'font-mono font-bold text-amber-400 text-xs';
+      batteryNote.textContent = 'Laser + fan running 100% (~105 mA draw)';
+    });
+
+    // 12. Real-Time Sensor Jitter & Clock Loop (every 1.5s)
+    function updateWatchClock() {
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, '0');
+      const mm = String(now.getMinutes()).padStart(2, '0');
+      document.getElementById('watchClock').textContent = `${hh}:${mm}`;
+    }
+
+    function sensorTick() {
+      // Subtle realistic sensor noise around target
+      const jitter = (val, range) => Math.max(0, val + (Math.random() - 0.5) * range);
+      state.livePm25 = jitter(state.targetPm25, Math.max(1.2, state.targetPm25 * 0.04));
+      state.liveTvoc = jitter(state.targetTvoc, Math.max(3.0, state.targetTvoc * 0.03));
+      state.liveNo2  = jitter(state.targetNo2,  Math.max(0.8, state.targetNo2 * 0.04));
+      state.temp     = jitter(CITIES[state.cityKey].fallback.temp, 0.3);
+      state.hum      = jitter(CITIES[state.cityKey].fallback.hum, 1.0);
+
+      updateWatchClock();
+      updateDashboardUI();
+      appendBlePacket();
+      updateChart();
+    }
+
+    // Initialize on Window Load
+    window.onload = function () {
+      updateWatchClock();
+      initChart();
+      // Select first scenario by default
+      const firstBtn = document.querySelector('[data-scenario="campus"]');
+      applyTargets(12, 85, 14, 25, firstBtn);
+      fetchCityAQI(state.cityKey);
+      setInterval(sensorTick, 1500);
+    };
+  </script>
+</body>
+</html>
